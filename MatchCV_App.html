@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MatchCV · Compatibilidade Inteligente</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Instrument+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F7F5F0;
+  --white: #FFFFFF;
+  --ink: #0F0E0C;
+  --ink2: #3D3B35;
+  --muted: #9B9690;
+  --border: #E5E2DA;
+  --cand: #1B4332;
+  --cand-l: #D8F3DC;
+  --cand-m: #2D6A4F;
+  --rec: #1A1A2E;
+  --rec-l: #E8E8F5;
+  --rec-m: #4A4A8A;
+  --gold: #B5860D;
+  --gold-l: #FFF8E7;
+  --red: #C0392B;
+  --red-l: #FDECEA;
+  --green: #1B4332;
+  --green-l: #D8F3DC;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Instrument Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* ── GRAIN OVERLAY ── */
+body::after {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:1000;
+  opacity:.4;
+}
+
+/* ── HEADER ── */
+.header {
+  padding: 28px 40px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--white);
+}
+.logo {
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+.logo em { font-style: normal; color: var(--cand-m); }
+.header-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 4px;
+  margin-top: 2px;
+}
+.by {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  line-height: 1.5;
+}
+.by strong { color: var(--ink2); font-weight: 500; }
+
+/* ── MODE SELECTOR ── */
+.mode-wrap {
+  max-width: 860px;
+  margin: 48px auto 0;
+  padding: 0 24px;
+}
+
+.mode-label {
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 16px;
+}
+
+.mode-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 40px;
+}
+@media(max-width:560px){ .mode-cards { grid-template-columns:1fr; } }
+
+.mode-card {
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  cursor: pointer;
+  transition: all .2s;
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.mode-card:hover { border-color: var(--ink2); transform: translateY(-2px); }
+.mode-card.active-cand { border-color: var(--cand); background: var(--cand-l); }
+.mode-card.active-rec  { border-color: var(--rec);  background: var(--rec-l);  }
+
+.mode-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.mode-icon.cand { background: var(--cand); }
+.mode-icon.rec  { background: var(--rec);  }
+
+.mode-info h3 {
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+.mode-info p { font-size: 13px; color: var(--ink2); line-height: 1.4; }
+
+/* ── MAIN CARD ── */
+.main-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 36px;
+  margin-bottom: 40px;
+  display: none;
+}
+.main-card.visible { display: block; animation: slideUp .35s ease; }
+@keyframes slideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.card-header h2 {
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+}
+.card-header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media(max-width:640px){ .fields { grid-template-columns:1fr; } }
+
+.field label {
+  display: block;
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.field textarea {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-family: 'Instrument Sans', sans-serif;
+  font-size: 13.5px;
+  color: var(--ink);
+  background: var(--bg);
+  resize: none;
+  min-height: 200px;
+  line-height: 1.7;
+  transition: border-color .2s;
+  outline: none;
+}
+.field textarea::placeholder { color: var(--muted); opacity:.7; }
+.field textarea:focus { border-color: var(--ink2); background: var(--white); }
+
+.btn-analyze {
+  margin-top: 24px;
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  letter-spacing: 0.2px;
+  transition: all .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.btn-analyze.cand { background: var(--cand); color: #fff; }
+.btn-analyze.cand:hover { background: var(--cand-m); transform: translateY(-1px); }
+.btn-analyze.rec  { background: var(--rec);  color: #fff; }
+.btn-analyze.rec:hover  { background: var(--rec-m);  transform: translateY(-1px); }
+
+/* ── LOADING ── */
+.loading-wrap {
+  display: none;
+  padding: 60px 0;
+  text-align: center;
+}
+.loading-wrap.show { display: block; }
+
+.loader {
+  width: 48px; height: 48px;
+  border: 3px solid var(--border);
+  border-radius: 50%;
+  margin: 0 auto 20px;
+  animation: spin .9s linear infinite;
+}
+.loader.cand { border-top-color: var(--cand); }
+.loader.rec  { border-top-color: var(--rec);  }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.loading-wrap p { color: var(--muted); font-size: 14px; }
+.loading-wrap .dots::after {
+  content:'';
+  animation: d 1.4s steps(4,end) infinite;
+}
+@keyframes d { 0%,20%{content:'.'} 40%{content:'..'} 60%,80%{content:'...'} 100%{content:''} }
+
+/* ── RESULTADO ── */
+.result-wrap {
+  display: none;
+  animation: slideUp .4s ease;
+}
+.result-wrap.show { display: block; }
+
+/* Veredicto */
+.verdict {
+  border-radius: 20px;
+  padding: 32px 36px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  border: 1.5px solid;
+}
+.verdict.alto  { background: var(--green-l); border-color: var(--green); }
+.verdict.medio { background: var(--gold-l);  border-color: var(--gold);  }
+.verdict.baixo { background: var(--red-l);   border-color: var(--red);   }
+
+.verdict-score {
+  flex-shrink: 0;
+  text-align: center;
+}
+.verdict-score .num {
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 52px;
+  font-weight: 900;
+  line-height: 1;
+  display: block;
+}
+.verdict.alto  .num { color: var(--green); }
+.verdict.medio .num { color: var(--gold);  }
+.verdict.baixo .num { color: var(--red);   }
+.verdict-score .pct { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.verdict-divider { width: 1px; height: 80px; background: currentColor; opacity: .15; flex-shrink: 0; }
+
+.verdict-text h2 {
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+.verdict-text p { font-size: 14px; line-height: 1.6; color: var(--ink2); }
+
+@media(max-width:520px){ .verdict { flex-direction:column; text-align:center; } .verdict-divider { width:80px; height:1px; } }
+
+/* Grid resultado */
+.result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media(max-width:600px){ .result-grid { grid-template-columns:1fr; } }
+
+.res-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+}
+.res-card h3 {
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Tags */
+.tags { display:flex; flex-wrap:wrap; gap:8px; }
+.tag {
+  padding: 5px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid;
+}
+.tag.g { background:var(--green-l); border-color:#95D5A8; color:var(--green); }
+.tag.r { background:var(--red-l);   border-color:#F5A89D; color:var(--red);   }
+.tag.y { background:var(--gold-l);  border-color:#F0C060; color:var(--gold);  }
+
+/* Dicas */
+.tips-list { list-style:none; }
+.tips-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink2);
+  display: flex;
+  gap: 12px;
+}
+.tips-list li:last-child { border-bottom:none; }
+.tips-list li .ico { flex-shrink:0; font-size:16px; margin-top:1px; }
+
+/* Seção recruiter extra */
+.rec-extra {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+.rec-extra h3 {
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+  color: var(--rec-m);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rec-extra p { font-size: 13.5px; color: var(--ink2); line-height: 1.7; white-space: pre-wrap; }
+
+/* Perguntas sugeridas */
+.questions-list { list-style:none; counter-reset:q; }
+.questions-list li {
+  counter-increment:q;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+  color: var(--ink2);
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.questions-list li:last-child { border-bottom:none; }
+.questions-list li::before {
+  content: counter(q);
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  background: var(--rec-l);
+  border-radius: 50%;
+  display: flex; align-items:center; justify-content:center;
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--rec-m);
+  margin-top: 1px;
+}
+
+/* Reset */
+.btn-reset {
+  background: transparent;
+  border: 1.5px solid var(--border);
+  color: var(--muted);
+  font-family: 'Cabinet Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 11px 24px;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all .2s;
+  display: inline-block;
+  margin-top: 8px;
+}
+.btn-reset:hover { border-color: var(--ink2); color: var(--ink); }
+
+.result-footer {
+  text-align: center;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.result-footer strong { color: var(--ink2); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="logo">Match<em>CV</em></div>
+    <div class="header-sub">Compatibilidade Inteligente com IA</div>
+  </div>
+  <div class="by">
+    Criado por <strong>Gabriel Gatto</strong><br>
+    Gerente de A&S · Banco Daycoval
+  </div>
+</div>
+
+<div class="mode-wrap">
+
+  <div class="mode-label">Quem está usando?</div>
+  <div class="mode-cards">
+    <div class="mode-card" id="cardCand" onclick="setMode('cand')">
+      <div class="mode-icon cand">🎯</div>
+      <div class="mode-info">
+        <h3>Sou Candidato</h3>
+        <p>Quero saber se meu currículo está pronto para essa vaga</p>
+      </div>
+    </div>
+    <div class="mode-card" id="cardRec" onclick="setMode('rec')">
+      <div class="mode-icon rec">🔍</div>
+      <div class="mode-info">
+        <h3>Sou Recrutador</h3>
+        <p>Quero analisar se esse candidato é fit para a vaga</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODO CANDIDATO -->
+  <div class="main-card" id="formCand">
+    <div class="card-header">
+      <div class="mode-icon cand" style="width:36px;height:36px;font-size:16px;">🎯</div>
+      <div>
+        <h2>Análise para Candidato</h2>
+        <p>Cole seu currículo e a descrição da vaga para descobrir sua compatibilidade</p>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>Seu Currículo</label>
+        <textarea id="cvCand" placeholder="Cole aqui o texto completo do seu currículo. Pode ser simples, sem formatação especial. Inclua experiências, habilidades e formação..."></textarea>
+      </div>
+      <div class="field">
+        <label>Descrição da Vaga</label>
+        <textarea id="vagaCand" placeholder="Cole aqui a descrição completa da vaga. Você encontra isso no LinkedIn, Gupy, Indeed, site da empresa... Quanto mais completo, melhor a análise!"></textarea>
+      </div>
+    </div>
+    <button class="btn-analyze cand" onclick="analisar('cand')">
+      <span>⚡</span> Analisar Compatibilidade
+    </button>
+  </div>
+
+  <!-- MODO RECRUTADOR -->
+  <div class="main-card" id="formRec">
+    <div class="card-header">
+      <div class="mode-icon rec" style="width:36px;height:36px;font-size:16px;">🔍</div>
+      <div>
+        <h2>Análise para Recrutador</h2>
+        <p>Cole o currículo do candidato e a descrição da vaga para uma triagem inteligente</p>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>Currículo do Candidato</label>
+        <textarea id="cvRec" placeholder="Cole aqui o currículo do candidato que você está avaliando..."></textarea>
+      </div>
+      <div class="field">
+        <label>Descrição da Vaga</label>
+        <textarea id="vagaRec" placeholder="Cole aqui a descrição completa da vaga que está sendo preenchida..."></textarea>
+      </div>
+    </div>
+    <button class="btn-analyze rec" onclick="analisar('rec')">
+      <span>🔍</span> Analisar Candidato
+    </button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-wrap" id="loading">
+    <div class="loader" id="loaderIcon"></div>
+    <p>Analisando compatibilidade<span class="dots"></span></p>
+  </div>
+
+  <!-- RESULTADO -->
+  <div class="result-wrap" id="result"></div>
+
+</div>
+
+<script>
+let currentMode = null;
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('cardCand').className = 'mode-card' + (mode==='cand' ? ' active-cand' : '');
+  document.getElementById('cardRec').className  = 'mode-card' + (mode==='rec'  ? ' active-rec'  : '');
+  document.getElementById('formCand').className = 'main-card' + (mode==='cand' ? ' visible' : '');
+  document.getElementById('formRec').className  = 'main-card' + (mode==='rec'  ? ' visible' : '');
+  document.getElementById('result').className = 'result-wrap';
+  document.getElementById('result').innerHTML = '';
+  document.getElementById('loading').className = 'loading-wrap';
+  document.getElementById('loaderIcon').className = 'loader ' + mode;
+  document.getElementById('formCand').scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+async function analisar(mode) {
+  const cv   = document.getElementById(mode==='cand' ? 'cvCand'   : 'cvRec').value.trim();
+  const vaga = document.getElementById(mode==='cand' ? 'vagaCand' : 'vagaRec').value.trim();
+
+  if (!cv || !vaga) { alert('Preencha os dois campos para continuar.'); return; }
+
+  document.getElementById('formCand').className = 'main-card';
+  document.getElementById('formRec').className  = 'main-card';
+  document.getElementById('loading').className = 'loading-wrap show';
+  document.getElementById('result').className = 'result-wrap';
+  document.getElementById('result').innerHTML = '';
+  window.scrollTo({ top: document.getElementById('loading').offsetTop - 80, behavior:'smooth' });
+
+  const promptCand = `Você é um recrutador sênior com 15 anos de experiência em tech recruiting no Brasil. Analise a compatibilidade entre o currículo e a vaga.
+
+CURRÍCULO DO CANDIDATO:
+${cv}
+
+DESCRIÇÃO DA VAGA:
+${vaga}
+
+Responda APENAS com JSON válido, sem markdown, sem texto fora do JSON:
+{
+  "score": <número de 0 a 100>,
+  "titulo": "<veredicto curto e direto, ex: 'Você está quase lá!' ou 'Boa base, mas há gaps importantes' ou 'Perfil fora do requisitado'>",
+  "descricao": "<2-3 frases honestas, humanas e encorajadoras explicando o resultado geral>",
+  "tem": ["<competência que o candidato já tem alinhada com a vaga>", "<comp>", "<comp>", "<comp>", "<comp>"],
+  "falta": ["<o que está faltando com explicação breve>", "<gap>", "<gap>", "<gap>"],
+  "dicas": [
+    "<dica prática e específica com motivação, ex: 'Você não tem experiência com Docker, que é obrigatório nessa vaga. Comece pelo curso gratuito da Docker no YouTube — em 2 semanas você já tem o básico.'>",
+    "<dica>",
+    "<dica>",
+    "<dica>",
+    "<dica>"
+  ],
+  "veredicto_final": "<parágrafo final encorajador de 3-4 frases: se estiver pronto, celebra e incentiva a se candidatar; se não estiver, diz o que focar nos próximos meses e que vale tentar mais pra frente>"
+}`;
+
+  const promptRec = `Você é um especialista em recrutamento e seleção com 15 anos de experiência. Analise a compatibilidade entre o currículo do candidato e a vaga, do ponto de vista de um recrutador.
+
+CURRÍCULO DO CANDIDATO:
+${cv}
+
+DESCRIÇÃO DA VAGA:
+${vaga}
+
+Responda APENAS com JSON válido, sem markdown, sem texto fora do JSON:
+{
+  "score": <número de 0 a 100>,
+  "titulo": "<veredicto para o recrutador, ex: 'Candidato com alto potencial' ou 'Fit parcial — gaps importantes' ou 'Perfil fora do escopo'>",
+  "descricao": "<2-3 frases de análise direta para o recrutador sobre o candidato>",
+  "pontos_fortes": ["<ponto forte relevante para a vaga>", "<ponto>", "<ponto>", "<ponto>"],
+  "gaps_criticos": ["<gap crítico com impacto na vaga>", "<gap>", "<gap>"],
+  "gaps_secundarios": ["<gap menos crítico, pode ser treinado>", "<gap>"],
+  "recomendacao": "<parágrafo de recomendação ao recrutador: vale avançar? vale uma entrevista técnica? qual risco está assumindo? seja direto e objetivo>",
+  "perguntas_entrevista": [
+    "<pergunta específica para explorar um gap ou ponto crítico do perfil>",
+    "<pergunta>",
+    "<pergunta>",
+    "<pergunta>",
+    "<pergunta>"
+  ]
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: mode === 'cand' ? promptCand : promptRec }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content.map(i => i.text || '').join('');
+    const json = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+    document.getElementById('loading').className = 'loading-wrap';
+    mode === 'cand' ? renderCand(json) : renderRec(json);
+
+  } catch(e) {
+    document.getElementById('loading').className = 'loading-wrap';
+    setMode(mode);
+    alert('Erro ao analisar. Verifique os campos e tente novamente.');
+  }
+}
+
+function scoreClass(s) { return s >= 70 ? 'alto' : s >= 40 ? 'medio' : 'baixo'; }
+function scoreEmoji(s) { return s >= 70 ? '🟢' : s >= 40 ? '🟡' : '🔴'; }
+
+function renderCand(d) {
+  const sc = scoreClass(d.score);
+  const html = `
+    <div class="verdict ${sc}">
+      <div class="verdict-score">
+        <span class="num">${d.score}%</span>
+        <div class="pct">compatibilidade</div>
+      </div>
+      <div class="verdict-divider"></div>
+      <div class="verdict-text">
+        <h2>${scoreEmoji(d.score)} ${d.titulo}</h2>
+        <p>${d.descricao}</p>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <div class="res-card">
+        <h3>✅ O que você já tem</h3>
+        <div class="tags">${(d.tem||[]).map(t=>`<span class="tag g">${t}</span>`).join('')}</div>
+      </div>
+      <div class="res-card">
+        <h3>⚠️ O que está faltando</h3>
+        <div class="tags">${(d.falta||[]).map(t=>`<span class="tag r">${t}</span>`).join('')}</div>
+      </div>
+    </div>
+
+    <div class="res-card" style="margin-bottom:16px">
+      <h3>💡 Dicas para você</h3>
+      <ul class="tips-list">
+        ${(d.dicas||[]).map(t=>`<li><span class="ico">›</span><span>${t}</span></li>`).join('')}
+      </ul>
+    </div>
+
+    <div class="res-card" style="margin-bottom:24px;border-color:${sc==='alto'?'#95D5A8':sc==='medio'?'#F0C060':'#F5A89D'}">
+      <h3>🎯 Veredicto Final</h3>
+      <p style="font-size:14px;line-height:1.7;color:var(--ink2)">${d.veredicto_final}</p>
+    </div>
+
+    <div style="text-align:center">
+      <button class="btn-reset" onclick="resetar()">← Fazer nova análise</button>
+    </div>
+    <div class="result-footer">
+      Criado por <strong>Gabriel Gatto</strong> · Gerente de Atração & Seleção · Banco Daycoval<br>
+      <span>Radar Atração & Seleção · toda segunda-feira no LinkedIn</span>
+    </div>`;
+
+  const el = document.getElementById('result');
+  el.innerHTML = html;
+  el.className = 'result-wrap show';
+  el.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function renderRec(d) {
+  const sc = scoreClass(d.score);
+  const html = `
+    <div class="verdict ${sc}">
+      <div class="verdict-score">
+        <span class="num">${d.score}%</span>
+        <div class="pct">fit com a vaga</div>
+      </div>
+      <div class="verdict-divider"></div>
+      <div class="verdict-text">
+        <h2>${scoreEmoji(d.score)} ${d.titulo}</h2>
+        <p>${d.descricao}</p>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <div class="res-card">
+        <h3>💪 Pontos Fortes</h3>
+        <div class="tags">${(d.pontos_fortes||[]).map(t=>`<span class="tag g">${t}</span>`).join('')}</div>
+      </div>
+      <div class="res-card">
+        <h3>🚨 Gaps Críticos</h3>
+        <div class="tags">${(d.gaps_criticos||[]).map(t=>`<span class="tag r">${t}</span>`).join('')}
+        ${(d.gaps_secundarios||[]).map(t=>`<span class="tag y">${t}</span>`).join('')}</div>
+      </div>
+    </div>
+
+    <div class="rec-extra">
+      <h3>📋 Recomendação ao Recrutador</h3>
+      <p>${d.recomendacao}</p>
+    </div>
+
+    <div class="rec-extra" style="margin-bottom:24px">
+      <h3>❓ Perguntas Sugeridas para Entrevista</h3>
+      <ul class="questions-list">
+        ${(d.perguntas_entrevista||[]).map(q=>`<li>${q}</li>`).join('')}
+      </ul>
+    </div>
+
+    <div style="text-align:center">
+      <button class="btn-reset" onclick="resetar()">← Analisar outro candidato</button>
+    </div>
+    <div class="result-footer">
+      Criado por <strong>Gabriel Gatto</strong> · Gerente de Atração & Seleção · Banco Daycoval<br>
+      <span>Radar Atração & Seleção · toda segunda-feira no LinkedIn</span>
+    </div>`;
+
+  const el = document.getElementById('result');
+  el.innerHTML = html;
+  el.className = 'result-wrap show';
+  el.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function resetar() {
+  document.getElementById('result').className = 'result-wrap';
+  document.getElementById('result').innerHTML = '';
+  setMode(currentMode);
+  window.scrollTo({ top: 0, behavior:'smooth' });
+}
+</script>
+</body>
+</html>
